@@ -1,5 +1,6 @@
 #ifdef USE_ESP8266
 #include "wistar.h"
+#include <algorithm>
 #include <cstring>
 #include <Arduino.h>
 #include "esphome/core/log.h"
@@ -111,13 +112,17 @@ void WistarRadio::queue(WistarRemote *remote, Command command) {
   this->queue_.push_back({remote, command});
 }
 
+// Our own addresses stay out of the log, because knowing one is enough to imitate that remote.
+size_t WistarRadio::number_of_(const WistarRemote *remote) const {
+  return std::find(this->remotes_.begin(), this->remotes_.end(), remote) - this->remotes_.begin() + 1;
+}
+
 void WistarRadio::start_(const Press &press) {
   uint8_t frame[FRAME_BYTES];
   const uint8_t counter = press.remote->next_counter();
   build_frame(press.command, press.remote->address(), counter, frame);
   this->pulses_ = build_press(frame);
-  ESP_LOGI(TAG, "Sending %s as 0x%06X, counter %u", command_name(press.command), (unsigned) press.remote->address(),
-           counter);
+  ESP_LOGI(TAG, "Sending %s as remote %u", command_name(press.command), (unsigned) this->number_of_(press.remote));
   tx_pulses = this->pulses_.data();
   tx_count = this->pulses_.size();
   tx_index = 0;
@@ -144,9 +149,14 @@ void WistarRadio::receive_() {
     const bool repeat = now - this->last_frame_time_ < SAME_PRESS_MS && memcmp(raw, this->last_raw_, FRAME_BYTES) == 0;
     this->last_frame_time_ = now;
     memcpy(this->last_raw_, raw, FRAME_BYTES);
-    if (!repeat) {
-      ESP_LOGI(TAG, "Heard %s 0x%06X: %s, header 0x%02X, command 0x%02X, counter %u",
-               this->sending_ ? "own signal" : "remote", (unsigned) frame.address,
+    if (repeat)
+      continue;
+    const bool own = std::any_of(this->remotes_.begin(), this->remotes_.end(),
+                                 [&](const WistarRemote *remote) { return remote->address() == frame.address; });
+    if (own) {
+      ESP_LOGI(TAG, "Heard own signal: %s", command_name(frame.command));
+    } else {
+      ESP_LOGI(TAG, "Heard remote 0x%06X: %s, header 0x%02X, command 0x%02X, counter %u", (unsigned) frame.address,
                command_name(frame.command), frame.header, frame.command, frame.counter);
     }
   }
@@ -174,8 +184,7 @@ void WistarRadio::dump_config() {
   ESP_LOGCONFIG(TAG, "Wistar radio:");
   LOG_PIN("  TX pin: ", this->tx_pin_);
   LOG_PIN("  RX pin: ", this->rx_pin_);
-  for (auto *remote : this->remotes_)
-    ESP_LOGCONFIG(TAG, "  Remote 0x%06X", (unsigned) remote->address());
+  ESP_LOGCONFIG(TAG, "  Remotes: %u", (unsigned) this->remotes_.size());
 }
 
 }  // namespace wistar

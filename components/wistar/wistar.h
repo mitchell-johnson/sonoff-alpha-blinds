@@ -48,6 +48,7 @@ class WistarRadio : public Component {
     Command command;
   };
   void start_(const Press &press);
+  size_t number_of_(const WistarRemote *remote) const;
   void receive_();
 
   InternalGPIOPin *tx_pin_{nullptr};

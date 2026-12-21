@@ -20,9 +20,8 @@ logger:
   hardware_uart: UART1  # the LOG pin; GPIO1 and GPIO3 belong to the radio
 
 api:
-  # No key here: Home Assistant creates one when it adds the device, and from then
-  # on only encrypted connections are accepted.
   encryption:
+    key: !secret api_key
 
 ota:
   - platform: esphome
@@ -30,9 +29,12 @@ ota:
 
 # No Wi-Fi details in this file: join the "Blinds Setup" network from a phone
 # and choose your network there. They are kept on the device.
+# That network returns whenever the Sonoff can't reach your Wi-Fi, and its page accepts
+# new firmware, so it must have a password.
 wifi:
   ap:
     ssid: Blinds Setup
+    password: !secret setup_wifi_password
 captive_portal:
 
 status_led:

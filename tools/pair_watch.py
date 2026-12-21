@@ -11,8 +11,7 @@ Usage: pair_watch.py 0x123456 2 3
 The address is the one the Sonoff logs as "Heard remote 0x..." for your own remote, then
 come the blinds that may be paired in this run.
 
-Run it before adding the device to Home Assistant. Afterwards the device only accepts
-encrypted connections, and BLINDS_API_KEY must hold its key.
+BLINDS_API_KEY must hold the api_key from secrets.yaml.
 """
 import asyncio
 import os

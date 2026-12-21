@@ -39,8 +39,8 @@ python3 -m venv .venv
 cp secrets.yaml.example secrets.yaml
 ```
 
-Edit `secrets.yaml`. Choose your own random remote addresses and **keep them private**, because
-anyone nearby who knows one can imitate that remote. Then build:
+Edit `secrets.yaml` and replace every value. **Keep the remote addresses private**, because anyone
+nearby who knows one can imitate that remote. Then build:
 
 ```sh
 .venv/bin/esphome compile blinds.yaml
@@ -111,8 +111,9 @@ each wire separately. Unplug the Sonoff for 10 seconds between tries, and unplug
 
 ## 4. Join your Wi-Fi and check the radio
 
-Remove the wires and power the Sonoff from its own micro-USB cable. On your phone, join the open
-Wi-Fi network **Blinds Setup**, choose your 2.4 GHz network and enter its password.
+Remove the wires and power the Sonoff from its own micro-USB cable. On your phone, join the
+Wi-Fi network **Blinds Setup** with the `setup_wifi_password` you chose, then pick your 2.4 GHz
+network and enter its password.
 
 ```sh
 .venv/bin/esphome logs blinds.yaml --device blinds.local
@@ -124,10 +125,10 @@ remote may use another signal.
 
 ## 5. Pair the blinds
 
-Pair **before** adding the device to Home Assistant. Until then it accepts connections from the
-tools here without a key.
+The tools need the `api_key` from `secrets.yaml`:
 
 ```sh
+export BLINDS_API_KEY="$(.venv/bin/python -c 'import yaml; print(yaml.safe_load(open("secrets.yaml"))["api_key"])')"
 .venv/bin/python tools/pair_watch.py 0x5A3C23 1 2 3
 ```
 
@@ -154,8 +155,7 @@ Then test each one, with nothing in the blind's way:
 ## 6. Add it to Home Assistant and Apple Home
 
 1. In Home Assistant, open **Settings → Devices & services**, find **Blinds** under *Discovered*,
-   and click **Add**. Home Assistant creates an encryption key, and from then on the device refuses
-   unencrypted connections.
+   and click **Add**. Paste the `api_key` from `secrets.yaml` when it asks.
 2. For Apple Home, open the **HomeKit Bridge** integration's options and include the three covers.
 3. Time each blind from fully open to fully closed, and set `open_duration` and `close_duration` in
    `blinds.yaml`. Then update over Wi-Fi:
@@ -166,6 +166,8 @@ Then test each one, with nothing in the blind's way:
 
 ## Known limits
 
+- **Logs show your original remote's address** when you press it, because pairing needs it. Remove
+  it before posting a log anywhere.
 - **Position is an estimate.** The motors never report back, so it's calculated from travel time.
 - **The original remote doesn't update Home Assistant.** The Sonoff only logs what it hears, and it
   misses about half of quickly repeated presses.
