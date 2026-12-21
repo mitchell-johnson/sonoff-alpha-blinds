@@ -1,0 +1,7 @@
+secrets.yaml
+.esphome/
+.pio/
+.venv/
+__pycache__/
+*.bin
+radio-chip/programmer/

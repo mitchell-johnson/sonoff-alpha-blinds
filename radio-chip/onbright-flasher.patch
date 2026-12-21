@@ -1,0 +1,37 @@
+--- a/src/OnbrightFlasher.ino
++++ b/src/OnbrightFlasher.ino
+@@ -174,4 +174,19 @@
+ // count and display an index to user just so they know program is still running
+ int heartbeatCount = 0;
++
++// Wiring check (local addition). The bus idles with pull-ups on, so a wire that reaches an
++// unpowered target reads 0 and goes to 1 when the target gets power. Prints changes only.
++void reportLines()
++{
++  static int previous = -1;
++  const int lines = digitalRead(D1) << 1 | digitalRead(D2);
++  if (lines != previous) {
++    previous = lines;
++    // Light on (active low) = target is off and both wires reach it.
++    pinMode(LED_BUILTIN, OUTPUT);
++    digitalWrite(LED_BUILTIN, lines == 0 ? LOW : HIGH);
++    Serial.printf("Lines at %lu ms: SCL=%d SDA=%d tries=%d\n", millis(), lines >> 1, lines & 1, heartbeatCount);
++  }
++}
+ 
+ // there are various posts that show this switch()
+@@ -536,4 +551,7 @@
+     case handshake:
+       gotAck = flasher.onbrightHandshake();
++      reportLines();
++      // Losing target power pulls SDA low, which looks like an ack. A real one frees the bus.
++      gotAck = gotAck && digitalRead(D1) && digitalRead(D2);
+ 
+       // cannot really depend on nack/ack to indicate success in this instance
+@@ -754,4 +772,4 @@
+   // periodic led blink to show board is alive
+   // this will only actually toggle pin if LED_BUILTIN is defined
+-  toggleLED_nb();
++  // toggleLED_nb();  // the light shows the wiring check instead
+ }
+\ No newline at end of file
