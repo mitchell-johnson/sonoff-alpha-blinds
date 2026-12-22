@@ -10,7 +10,8 @@ Alpha remote does differently, as observed on one WSXE1103.
 
 1. Preamble: 220 on/off pulses
 2. 4.06 ms of silence
-3. Four copies of: a start bit `1`, then 64 bits, then 6.19 ms of silence
+3. Four copies of: a start bit `1`, then 64 bits, then 6.19 ms of silence. The WSXE1103 leaves only about
+   1.95 ms here, so a receiver that waits for a longer gap misses every press whose last bit is 1
 
 ## The 64 bits
 
@@ -37,13 +38,10 @@ address, followed by byte 6 exactly as sent.
 
 | | Single channel (what this project imitates) | WSXE1103 |
 |---|---|---|
-| Header | `0x00` | the channel: `0x01`, `0x02`, … |
+| Header | `0x00` | one bit per channel: `0x01`, `0x02`, `0x04` for channels 1–3 |
 | Command | as above | as above, with the lowest bit set (`0x81`, `0x41`, …) |
 | Channel byte | `0xFF` | the same value on every channel |
 | Counter | goes down by one per press | goes up by one per press, as decoded here |
-
-The header value for channel 3 wasn't recorded, so `pair_watch.py` accepts both `0x03` and
-`0x04`.
 
 The counter matters: a motor can ignore a remote whose counter doesn't move on. The firmware
 saves it to flash after every press so it survives a power cut.

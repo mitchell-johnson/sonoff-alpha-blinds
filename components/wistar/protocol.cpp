@@ -14,7 +14,7 @@ static const int FRAME_COPIES = 4;  // 8 or more means a long press
 static const uint32_t HALF_MIN_US = 200;
 static const uint32_t HALF_MAX_US = 600;
 static const uint32_t DOUBLE_MAX_US = 1050;
-static const uint32_t GAP_MIN_US = 2500;
+static const uint32_t GAP_MIN_US = 1500;  // the WSXE1103 leaves only ~1.95 ms between copies
 static const uint32_t GAP_MAX_US = 8000;
 
 void build_frame(uint8_t command, uint32_t address, uint8_t counter, uint8_t out[FRAME_BYTES]) {

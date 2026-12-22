@@ -120,8 +120,14 @@ network and enter its password.
 ```
 
 Press a button on your remote, close to the Sonoff. You should see a line like
-`Heard remote 0x5A3C23: STOP`. Note that address for the next step. If nothing appears, your
-remote may use another signal.
+`Heard remote 0x5A3C23: STOP`. If nothing appears, your remote may use another signal.
+
+Put that address in `secrets.yaml` as `original_remote_address`, so the shown position follows your
+remote, and update the Sonoff:
+
+```sh
+.venv/bin/esphome run blinds.yaml --device blinds.local
+```
 
 ## 5. Pair the blinds
 
@@ -169,8 +175,8 @@ Then test each one, with nothing in the blind's way:
 - **Logs show your original remote's address** when you press it, because pairing needs it. Remove
   it before posting a log anywhere.
 - **Position is an estimate.** The motors never report back, so it's calculated from travel time.
-- **The original remote doesn't update Home Assistant.** The Sonoff only logs what it hears, and it
-  misses about half of quickly repeated presses.
+- **Following the original remote depends on hearing it.** The Sonoff must be in range of where you
+  use it. A full open or close corrects the position again.
 
 ## What's here
 

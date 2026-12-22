@@ -105,6 +105,8 @@ void WistarRadio::setup() {
 }
 
 void WistarRadio::queue(WistarRemote *remote, Command command) {
+  if (this->following_)
+    return;
   if (this->queue_.size() >= MAX_QUEUE) {
     ESP_LOGW(TAG, "Too many commands waiting, dropped %s", command_name(command));
     return;
@@ -130,6 +132,33 @@ void WistarRadio::start_(const Press &press) {
   this->sending_ = true;
   timer1_enable(TIM_DIV16, TIM_EDGE, TIM_SINGLE);
   timer1_write(100 * TICKS_PER_US);
+}
+
+void WistarRadio::heard_(const Frame &frame) {
+  // The cover runs its open, close or stop action inside perform(), where queue() ignores it.
+  this->following_ = true;
+  for (const Follow &follow : this->follows_) {
+    if (follow.address != frame.address || !(follow.channel_bit & frame.header))
+      continue;
+    auto call = follow.cover->make_call();
+    switch (frame.command & 0xFE) {
+      case CMD_UP:
+        call.set_command_open();
+        break;
+      case CMD_STOP:
+        call.set_command_stop();
+        break;
+      case CMD_DOWN:
+        call.set_command_close();
+        break;
+      default:
+        continue;
+    }
+    call.perform();
+  }
+  this->following_ = false;
+  for (auto *trigger : this->heard_triggers_)
+    trigger->trigger(command_name(frame.command), frame.header, frame.counter);
 }
 
 void WistarRadio::receive_() {
@@ -158,6 +187,7 @@ void WistarRadio::receive_() {
     } else {
       ESP_LOGI(TAG, "Heard remote 0x%06X: %s, header 0x%02X, command 0x%02X, counter %u", (unsigned) frame.address,
                command_name(frame.command), frame.header, frame.command, frame.counter);
+      this->heard_(frame);
     }
   }
 }
@@ -184,7 +214,7 @@ void WistarRadio::dump_config() {
   ESP_LOGCONFIG(TAG, "Wistar radio:");
   LOG_PIN("  TX pin: ", this->tx_pin_);
   LOG_PIN("  RX pin: ", this->rx_pin_);
-  ESP_LOGCONFIG(TAG, "  Remotes: %u", (unsigned) this->remotes_.size());
+  ESP_LOGCONFIG(TAG, "  Remotes: %u, following: %u", (unsigned) this->remotes_.size(), (unsigned) this->follows_.size());
 }
 
 }  // namespace wistar

@@ -1,6 +1,8 @@
 #pragma once
 #include <deque>
+#include <string>
 #include <vector>
+#include "esphome/components/cover/cover.h"
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
 #include "esphome/core/hal.h"
@@ -28,6 +30,8 @@ class WistarRemote {
   ESPPreferenceObject saved_counter_;
 };
 
+using HeardTriggerBase = Trigger<std::string, uint8_t, uint8_t>;
+
 // Drives the radio through two plain GPIOs (the radio chip runs passthrough firmware).
 class WistarRadio : public Component {
  public:
@@ -35,6 +39,11 @@ class WistarRadio : public Component {
   void set_rx_pin(InternalGPIOPin *pin) { this->rx_pin_ = pin; }
   void add_remote(WistarRemote *remote) { this->remotes_.push_back(remote); }
   void queue(WistarRemote *remote, Command command);
+  // Presses of an original remote on this channel update the cover's estimated position.
+  void follow(uint32_t address, uint8_t channel_bit, cover::Cover *cover) {
+    this->follows_.push_back({address, channel_bit, cover});
+  }
+  void add_heard_trigger(HeardTriggerBase *trigger) { this->heard_triggers_.push_back(trigger); }
 
   void setup() override;
   void loop() override;
@@ -47,20 +56,34 @@ class WistarRadio : public Component {
     WistarRemote *remote;
     Command command;
   };
+  struct Follow {
+    uint32_t address;
+    uint8_t channel_bit;
+    cover::Cover *cover;
+  };
   void start_(const Press &press);
+  void heard_(const Frame &frame);
   size_t number_of_(const WistarRemote *remote) const;
   void receive_();
 
   InternalGPIOPin *tx_pin_{nullptr};
   InternalGPIOPin *rx_pin_{nullptr};
   std::vector<WistarRemote *> remotes_;
+  std::vector<Follow> follows_;
+  std::vector<HeardTriggerBase *> heard_triggers_;
   std::deque<Press> queue_;
+  bool following_{false};  // the motor already got this command, so don't send it
   std::vector<int32_t> pulses_;
   bool sending_{false};
   uint32_t last_send_end_{0};
   PulseDecoder decoder_;
   uint8_t last_raw_[FRAME_BYTES]{};
   uint32_t last_frame_time_{0};
+};
+
+class HeardTrigger : public HeardTriggerBase {
+ public:
+  explicit HeardTrigger(WistarRadio *radio) { radio->add_heard_trigger(this); }
 };
 
 template<typename... Ts> class SendAction : public Action<Ts...> {

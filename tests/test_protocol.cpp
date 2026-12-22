@@ -27,7 +27,7 @@ int main() {
   CHECK(parse_frame(example, &out));
   CHECK(out.command == CMD_UP && out.address == 0x5A3CFF && out.counter == 0x24 && out.header == 0);
 
-  // Same shape as captured from a WSXE1103, with a made-up address: channel byte 0x23.
+  // Multi-channel remote with the shape captured from a WSXE1103 and a made-up address: channel byte 0x23.
   const uint8_t body[6] = {0x01, 0x81, 0x5A, 0x3C, 0x23, 0x81 ^ 0x23 ^ 134};
   uint8_t multi[8];
   multi[0] = multi[7] = crc8(body, 6);
@@ -69,6 +69,21 @@ int main() {
       CHECK(count_frames(d, build_press(f), f, 100) == 4);
       CHECK(parse_frame(f, &out) && out.command == cmd && out.address == addr && out.counter == c);
     }
+
+  // The WSXE1103 leaves only ~1.95 ms between copies, so a final 1 bit's low half plus that
+  // gap was measured as 2.35 ms. Every counter value must still be heard, in all four copies.
+  for (int c = 0; c < 256; c++) {
+    const uint8_t b[6] = {0x01, 0x41, 0x5A, 0x3C, 0x23, (uint8_t) (0x41 ^ 0x23 ^ c)};
+    uint8_t m[8];
+    m[0] = m[7] = crc8(b, 6);
+    for (int i = 0; i < 5; i++) m[i + 1] = b[i] ^ m[0];
+    m[6] = b[5];
+    auto real = build_press(m);
+    for (auto &v : real) if (v < -6000) v += 6190 - 1950;
+    PulseDecoder d;
+    d.feed(false, 32767);
+    CHECK(count_frames(d, real, m, 60) == 4);
+  }
 
   // Decodes straight after random noise, and noise alone yields no valid frames.
   PulseDecoder d; int valid = 0;

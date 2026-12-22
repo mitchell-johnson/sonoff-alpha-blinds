@@ -52,11 +52,34 @@ wistar:
       address: !secret remote_2_address
     - id: remote_3
       address: !secret remote_3_address
+  # Keeps the shown position right when the original remote is used. The channel is
+  # the one chosen on that remote.
+  follow:
+    - address: !secret original_remote_address
+      channel: 1
+      cover: blind_1
+    - address: !secret original_remote_address
+      channel: 2
+      cover: blind_2
+    - address: !secret original_remote_address
+      channel: 3
+      cover: blind_3
+  on_heard:
+    - text_sensor.template.publish:
+        id: last_heard
+        state: !lambda 'return x + ", channel code " + to_string(header) + ", press " + to_string(counter);'
+
+text_sensor:
+  - platform: template
+    id: last_heard
+    name: Last heard from remote
+    entity_category: diagnostic
 
 # Set each duration to the seconds your blind takes to open or close fully.
 # The blinds never report their position, so it is estimated from these.
 cover:
   - platform: time_based
+    id: blind_1
     name: Blind 1
     device_class: shade
     has_built_in_endstop: true
@@ -66,6 +89,7 @@ cover:
     stop_action: [{wistar.send: {id: remote_1, command: STOP}}]
     close_action: [{wistar.send: {id: remote_1, command: DOWN}}]
   - platform: time_based
+    id: blind_2
     name: Blind 2
     device_class: shade
     has_built_in_endstop: true
@@ -75,6 +99,7 @@ cover:
     stop_action: [{wistar.send: {id: remote_2, command: STOP}}]
     close_action: [{wistar.send: {id: remote_2, command: DOWN}}]
   - platform: time_based
+    id: blind_3
     name: Blind 3
     device_class: shade
     has_built_in_endstop: true

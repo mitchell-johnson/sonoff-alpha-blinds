@@ -25,7 +25,7 @@ QUIET_S = 1.3  # lets the motor vibrate, and catches a ninth press
 PARTIAL_STOPS = 3
 PARTIAL_QUIET_S = 2.5  # longer than the gap between presses, well inside the motor's 10 s
 HEARD = re.compile(r"Heard remote 0x([0-9A-F]{6}): (\S+), header 0x([0-9A-F]{2}), .*counter (\d+)")
-BLIND_BY_HEADER = {0x01: 1, 0x02: 2, 0x03: 3, 0x04: 3}  # which one means channel 3 is unconfirmed
+BLIND_BY_HEADER = {0x01: 1, 0x02: 2, 0x04: 3}  # one bit per channel
 
 
 class Sequence:
